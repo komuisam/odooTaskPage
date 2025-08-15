@@ -1,0 +1,74 @@
+# version: "3.8"
+
+# services:
+#   db:
+#     image: postgres:15
+#     environment:
+#       POSTGRES_DB: odoo
+#       POSTGRES_USER: odoo
+#       POSTGRES_PASSWORD: odoo
+#     volumes:
+#       - ../db/odoo17-db-data:/var/lib/postgresql/data
+
+#     networks:
+#       - odoo-net
+
+#   odoo:
+#     image: odoo:17.0
+#     depends_on:
+#       - db
+#     ports:
+#       - "8069:8069"
+#     environment:
+#       - HOST=db
+#       - USER=odoo
+#       - PASSWORD=odoo
+
+#     volumes:
+#       - ../db/odoo17-odoo-data:/var/lib/odoo
+#       - ../addons:/mnt/extra-addons
+
+#     networks:
+#       - odoo-net
+
+# networks:
+#   odoo-net:
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: odoo
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - ../db/odoo17-db-data:/var/lib/postgresql/data
+
+    networks:
+      - odoo-net
+
+
+  odoo:
+    image: odoo:17.0
+    depends_on:
+      - db
+    ports:
+      - "8069:8069"
+    environment:
+      - HOST=db
+      - USER=odoo
+      - PASSWORD=odoo
+    volumes:
+      - ../db/odoo17-odoo-data:/var/lib/odoo
+      - ../addons:/mnt/extra-addons
+      - ../config/odoo.conf:/etc/odoo/odoo.conf:ro
+    networks:
+      - odoo-net
+    entrypoint: /bin/sh
+    command: -c "\
+      until pg_isready -h $${HOST} -U $${USER} -d odoo; do echo 'Esperando DB...'; sleep 3; done; \
+      odoo --config /etc/odoo/odoo.conf -d odoo --stop-after-init -i base --without-demo=all; \
+      odoo --config /etc/odoo/odoo.conf"
+
+networks:
+  odoo-net:
